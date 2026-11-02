@@ -17,3 +17,15 @@ __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
 .ruff_cache/
+
+# local reports, archives and credentials
+output/
+tmp/
+build/
+dist/
+*.zip
+*.tar
+*.gz
+.env
+.env.*
+kaggle.json
