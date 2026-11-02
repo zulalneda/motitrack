@@ -1,1 +1,0 @@
-"""Gradio arayüzü (F6)."""

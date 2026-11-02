@@ -1,5 +1,0 @@
-model: yolo11n.pt
-imgsz: 640
-epochs: 50
-batch: 16
-# bölme dosyaları data/splits/ altında (hasta bazlı)
