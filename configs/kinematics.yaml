@@ -1,0 +1,7 @@
+fps: 50
+um_per_pixel: null   # F1'de kalibrasyonla belirlenecek
+min_track_length: 25
+# WHO eşikleri: uygulamadan önce 6. baskı kılavuzundan teyit edilecek
+who:
+  fast_progressive_um_s: 25
+  slow_progressive_um_s: 5

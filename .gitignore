@@ -1,0 +1,19 @@
+# veri ve çıktılar (ham videolar repoya yüklenmez)
+data/*
+!data/README.md
+!data/download.py
+!data/splits/
+runs/
+wandb/
+*.pt
+*.onnx
+*.mp4
+*.avi
+
+# python
+__pycache__/
+*.egg-info/
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
