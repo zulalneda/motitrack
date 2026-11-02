@@ -17,6 +17,8 @@ def main() -> int:
     scan.add_argument("root", type=Path)
     scan.add_argument("--output", type=Path, required=True)
     scan.add_argument("--participant-template", type=Path)
+    scan.add_argument("--decode", action="store_true", help="Decode every video frame and compare with metadata")
+    scan.add_argument("--exclusions", type=Path, help="Reviewed missing-frame exclusions JSON")
     split = sub.add_parser("split", help="Freeze a participant-level train/val/test split")
     split.add_argument("report", type=Path)
     split.add_argument("--participants", type=Path, required=True)
@@ -35,7 +37,8 @@ def main() -> int:
         if args.command == "audit":
             if args.participant_template and (args.participant_template.exists() or args.participant_template.resolve() == args.output.resolve()):
                 raise ValueError("Participant template must be a separate, new file")
-            report = audit(args.root)
+            exclusions = json.loads(args.exclusions.read_text(encoding="utf-8")) if args.exclusions else None
+            report = audit(args.root, args.decode, exclusions)
             save_json(args.output, report)
             if args.participant_template:
                 args.participant_template.parent.mkdir(parents=True, exist_ok=True)

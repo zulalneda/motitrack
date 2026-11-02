@@ -28,8 +28,8 @@ komutları için [veri hazırlama kılavuzunu](data/README.md) izleyin.
 
 ## Sıradaki adımlar
 
-1. Gerçek dağıtımda denetim ve görsel kontrol; katılımcı eşlemesini doğrulama.
-2. Katılımcı bazlı bölmeyi sabitleme ve tek küçük YOLO modeliyle başlangıç eğitimi.
+1. Sabit bölmeye ve etiket dışlamalarına uyan eğitim karelerini videolardan çıkarma.
+2. Tek küçük YOLO modeliyle başlangıç eğitimi ve doğrulama grubu üzerinde ayar seçimi.
 3. ByteTrack ve takip değerlendirmesi; gerçek izlerle bağımsız kinematik doğrulama.
 
 Testler sentetik video/etiket üretir; gerçek veri indirmez ve model başarısını ölçmez.
@@ -38,6 +38,11 @@ ağırlıkları, yerel çıktılar ve erişim anahtarları Git'e eklenmez.
 
 Resmi arşivden tek gerçek sekans da denetlendi ve önizlendi:
 [ölçümler, doğrulama ortamı ve kalan işler](docs/data-validation.md).
+
+**Tüm veri hazırlığı tamamlandı:** 20 video, 29.370 çözülen kare, 29.196 etiketli
+kare; kaynakta etiketi olmayan 174 kare açıkça dışlandı. Katılımcı eşlemesi
+doğrulandı ve [14/3/3 bölmesi](data/splits/visem-v1/split.json) sabitlendi.
+[Tam veri raporu ve sınıf dağılımları](docs/full-data-validation.md).
 
 ## Ekip
 Üye A: veri + tespit · Üye B: takip · Üye C: kinematik + klinik doğrulama · Üye D: entegrasyon + arayüz

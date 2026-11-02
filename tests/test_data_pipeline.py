@@ -120,3 +120,24 @@ def test_cli_writes_report_and_blank_identity_template(sequence, tmp_path, monke
 def test_audit_fails_empty_dataset(tmp_path):
     with pytest.raises(ValueError, match="No labels"):
         audit(tmp_path)
+
+
+def test_full_decode_matches_metadata(sequence):
+    report = audit(sequence.parent, decode=True)
+    assert report["errors"] == []
+    assert report["sequences"][0]["decoded_frames"] == 5
+
+
+def test_reviewed_missing_frames_are_explicitly_excluded(sequence):
+    (sequence / "labels" / "clip_frame_2.txt").unlink()
+    (sequence / "labels_ftid" / "clip_frame_2_with_ftid.txt").unlink()
+    exclusions = {"clip": {"frames": [2], "reason": "Absent in source archive"}}
+    report = audit(sequence.parent, exclusions=exclusions)
+    assert report["errors"] == []
+    assert report["warnings"]
+    assert report["sequences"][0]["excluded_frames"] == [2]
+    assert report["sequences"][0]["missing_frames"] == [2]
+    exclusions["clip"]["frames"] = [1]
+    assert audit(sequence.parent, exclusions=exclusions)["errors"]
+    with pytest.raises(ValueError, match="unknown"):
+        audit(sequence.parent, exclusions={"other": {"frames": [2], "reason": "bad"}})

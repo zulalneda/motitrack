@@ -1,5 +1,8 @@
 # İlk gerçek veri kontrolü — 3 Kasım 2026
 
+Bu ilk örnek kontrolünün tarihsel kaydıdır. Sonraki aşamada tüm veri hazırlandı;
+güncel durum için [tam veri raporuna](full-data-validation.md) bakın.
+
 Kaynak: [VISEM-Tracking v2 / Zenodo 7293726](https://zenodo.org/records/7293726).
 `scripts/download_sample.py` ile yalnızca `Train/11` sekansının videosu, tespit
 etiketleri ve takip etiketleri indirildi. Yerel örnek yaklaşık 13.3 MB; ham veri

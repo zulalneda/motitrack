@@ -11,11 +11,35 @@ motitrack audit data/raw/sample --output output/sample-audit.json
 motitrack preview data/raw/sample/11 --output output/sample-ground-truth.mp4
 ```
 
-İndirme aracı yalnızca resmi Zenodo arşivindeki bir videoyu ve etiketlerini alır;
+İndirme aracı varsayılan olarak resmi Zenodo arşivindeki bir videoyu ve etiketlerini alır;
 6.3 GB arşivin tamamını indirmez. HTTP Range desteği gerekir. Kaynak adresi ve
 dosya SHA-256 özetleri yerel `source.json` dosyasına yazılır. Bağlantı kesilirse
-yarım indirme kalabilir; yeniden denemede yeni bir çıktı klasörü seçin. Tek örnek
+`--resume` ile tamamlanan dosyalar boyut ve CRC doğrulamasından sonra kullanılır.
+Farklı içerikli mevcut dosyalar otomatik ezilmez. Tek örnek
 eğitim/test bölmesi veya model başarısı değerlendirmesi için yeterli değildir.
+
+## Tüm etiketli veri ve sabit bölmenin yeniden üretimi
+
+```powershell
+python scripts/download_sample.py --all --output data/raw/visem-tracking --resume
+motitrack audit data/raw/visem-tracking --decode --exclusions data/splits/exclusions-v1.json --output output/full-audit.json
+python scripts/freeze_dataset.py output/full-audit.json --metadata data/raw/visem-tracking/metadata/participant_related_data_Train.csv --output-dir output/reproduced-visem-v1 --seed 42
+```
+
+`--all`, 20 etiketli video ile iki etiket klasörünü ve katılımcı kaynak CSV'sini alır.
+Etiketsiz ek klipler ve arşivdeki JPEG kareler indirilmez. Eğitim kareleri daha sonra
+videodan çıkarılacaktır. Anonim ID eşlemesi haricinde katılımcı CSV'sinin değerleri
+Git'e aktarılmaz. Dondurma aracı, CSV ID'leriyle 20 sekans ID'sinin birebir
+eşleşmesini ve başarılı tam video denetimini zorunlu tutar. Bu eşleme yalnızca
+resmi arşivin numaralı Train alt kümesi için geçerlidir.
+
+Kaynak arşivde 23 numaralı videonun 174 karesi etiketsizdir. Dışlama dosyası bu
+kareleri açıkça listeler: **negatif örnek olarak kullanılmazlar**. Eğitim ve
+değerlendirme bu kareleri dışlamalı; zaman indekslerini sıkıştırmamalıdır. Takip
+çıkarımı videonun tamamında çalışabilir, fakat eksik etiketli kareler puanlanmaz.
+Eksik kareler arasında hareket analizi yapılırken gerçek zaman farkı korunmalıdır.
+`split.json` da bu dışlamaları taşır. Henüz eğitim/takip kodu bulunmadığından bu
+kural sonraki eğitim veri okuyucusunda ayrıca uygulanıp test edilecektir.
 
 - Kullanıcının seçtiği dağıtım: https://www.kaggle.com/datasets/vlbthambawita/visemtracking
 - Yayıncının arşivi (v2, yaklaşık 6.3 GB): https://zenodo.org/records/7293726
@@ -63,7 +87,10 @@ sınıf sayılarını, benzersiz izleri ve etiket SHA-256 özetini içerir. Eksi
 geçersiz koordinat, aynı karede tekrarlanan ID ve iki etiket türü arasındaki
 uyumsuzluklar hata sayılır. Boş etiket dosyası sıfır nesne demektir; eksik dosya
 aynı anlama gelmez. Görüntü sınırını aşan kutular uyarıdır, otomatik düzeltilmez.
-Tam video çözümlemesi ve görüntülerin etiketlerle görsel uyumu ayrıca kontrol edilmelidir.
+`--decode` her kareyi okuyup gerçek kare sayısını metadata ile karşılaştırır.
+Görüntülerin etiketlerle görsel uyumu ayrıca kontrol edilmelidir. `--exclusions`
+yalnızca incelenmiş eksik karelere izin verir; etiketli veya aralık dışındaki
+kareleri dışlamak hata üretir. Varsayılan denetim tüm eksik karelerde hata verir.
 
 `participants.csv` içindeki boş `participant_id` sütununu kaynak katılımcı-video
 eşlemesine göre doldurun. Video adından kimlik tahmini yapılmaz. Aynı katılımcının

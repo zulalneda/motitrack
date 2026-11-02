@@ -35,4 +35,6 @@ def make_split(report: dict, participants: Path, counts: list[int], seed: int) -
         offset += count
     fingerprint = hashlib.sha256(json.dumps(report, sort_keys=True).encode()).hexdigest()
     return {"schema_version": 1, "seed": seed, "audit_sha256": fingerprint,
+            "excluded_frames": {s["sequence_id"]: s["excluded_frames"] for s in report["sequences"] if s.get("excluded_frames")},
+            "frame_policy": "Use annotated frames only; excluded frames are unknown, not negative examples. Preserve original frame indices and timing.",
             "participants_sha256": hashlib.sha256(participants.read_bytes()).hexdigest(), "groups": groups}

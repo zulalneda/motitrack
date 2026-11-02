@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = ["opencv-python-headless>=4.10,<5"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10"]
+dev = ["pytest>=8,<10", "remotezip>=0.12,<0.13"]
 download = ["remotezip>=0.12,<0.13"]
 
 [project.scripts]

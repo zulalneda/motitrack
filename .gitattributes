@@ -1,0 +1,2 @@
+# Preserve byte-identical frozen manifests and their recorded hashes on all OSes.
+data/splits/** text eol=lf

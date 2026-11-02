@@ -77,7 +77,7 @@ def video_path(sequence: Path) -> Path:
     return videos[0]
 
 
-def video_info(path: Path) -> dict:
+def video_info(path: Path, decode: bool = False) -> dict:
     cap = cv2.VideoCapture(str(path))
     try:
         if not cap.isOpened():
@@ -88,18 +88,35 @@ def video_info(path: Path) -> dict:
         height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         if not math.isfinite(fps) or fps <= 0 or min(count, width, height) <= 0:
             raise ValueError(f"Invalid video metadata: {path}")
-        return dict(fps=fps, frame_count=count, width=width, height=height)
+        result = dict(fps=fps, frame_count=count, width=width, height=height)
+        if decode:
+            decoded = 0
+            while True:
+                ok, frame = cap.read()
+                if not ok:
+                    break
+                if frame.shape[:2] != (height, width):
+                    raise ValueError(f"Frame dimensions changed in {path}")
+                decoded += 1
+            result["decoded_frames"] = decoded
+            if decoded != count:
+                raise ValueError(f"Decoded {decoded} frames but metadata declares {count}: {path}")
+        return result
     finally:
         cap.release()
 
 
-def audit(root: Path) -> dict:
+def audit(root: Path, decode: bool = False, exclusions: dict | None = None) -> dict:
     root = root.resolve()
     if not root.is_dir():
         raise ValueError(f"Dataset directory does not exist: {root}")
     directories = sorted({p.parent for p in root.rglob("*") if p.is_dir() and p.name in {"labels", "labels_ftid"}})
     if not directories:
         raise ValueError("No labels/ or labels_ftid/ directories found")
+    exclusions = exclusions or {}
+    sequence_ids = {p.relative_to(root).as_posix() for p in directories}
+    if not isinstance(exclusions, dict) or set(exclusions) - sequence_ids:
+        raise ValueError("Exclusions reference unknown sequences")
     result = {"schema_version": 1, "sequences": [], "errors": [], "warnings": []}
     for sequence in directories:
         sid = sequence.relative_to(root).as_posix()
@@ -107,7 +124,7 @@ def audit(root: Path) -> dict:
         result["sequences"].append(record)
         try:
             video = video_path(sequence)
-            info = video_info(video)
+            info = video_info(video, decode)
             record.update(info, video=video.relative_to(root).as_posix())
             tracking = (sequence / "labels_ftid").is_dir()
             frames = index_labels(sequence / ("labels_ftid" if tracking else "labels"))
@@ -115,13 +132,26 @@ def audit(root: Path) -> dict:
             expected = set(range(info["frame_count"]))
             missing, extra = sorted(expected - frames.keys()), sorted(frames.keys() - expected)
             record.update(missing_frames=missing, extra_frames=extra)
-            if missing or extra:
-                result["errors"].append(f"{sid}: {len(missing)} missing / {len(extra)} out-of-range frame labels")
+            exclusion = exclusions.get(sid, {"frames": [], "reason": ""})
+            excluded = exclusion.get("frames", [])
+            if (not isinstance(excluded, list) or any(type(i) is not int for i in excluded)
+                    or len(set(excluded)) != len(excluded) or not set(excluded) <= set(missing)
+                    or (excluded and not exclusion.get("reason", "").strip())):
+                raise ValueError("Exclusions must list distinct, missing, in-range frames with a reason")
+            record["excluded_frames"] = sorted(excluded)
+            if excluded:
+                record["exclusion_reason"] = exclusion["reason"]
+                result["warnings"].append(f"{sid}: {len(excluded)} explicitly excluded unlabeled frames")
+            unresolved = set(missing) - set(excluded)
+            if unresolved or extra:
+                result["errors"].append(f"{sid}: {len(unresolved)} unapproved missing / {len(extra)} out-of-range frame labels")
             if not tracking:
                 result["warnings"].append(f"{sid}: no tracking labels; detection only")
             counts, tracks, digest = Counter(), set(), hashlib.sha256()
             outside = 0
             detection = index_labels(sequence / "labels") if tracking and (sequence / "labels").is_dir() else None
+            if detection is not None and set(excluded) & detection.keys():
+                raise ValueError("Excluded frames must be unlabeled in both annotation folders")
             if detection is not None and detection.keys() != frames.keys():
                 result["errors"].append(f"{sid}: detection and tracking frame sets differ")
             for index, path in sorted(frames.items()):
@@ -145,4 +175,4 @@ def audit(root: Path) -> dict:
 
 def save_json(path: Path, value: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")

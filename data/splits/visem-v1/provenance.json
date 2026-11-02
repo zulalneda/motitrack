@@ -1,0 +1,9 @@
+{
+  "source": "https://zenodo.org/records/7293726",
+  "metadata_member": "participant_related_data_Train.csv",
+  "metadata_sha256": "b17200ac657bcd0174c1a58d787aae9fd88315db45ca81a5ae929f3160a0ff42",
+  "identity_evidence": "The paper describes 20 videos from 20 different participants. All 20 numbered Train sequence/video IDs exactly match the unique ID column of participant_related_data_Train.csv.",
+  "paper": "https://doi.org/10.1038/s41597-023-02173-4",
+  "scope": "Official annotated Train subset only. Do not reuse this identity join for other distributions or additional VISEM clips without verification.",
+  "protocol": "14/3/3 participants, seeded shuffle of sorted IDs; no model training or metric-based split selection. Missing-label exclusions are carried in split.json."
+}
