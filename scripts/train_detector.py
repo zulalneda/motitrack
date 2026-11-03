@@ -17,10 +17,11 @@ def main():
     parser.add_argument("--config", type=Path, default=Path("configs/detection/yolov8n-pilot.json"))
     parser.add_argument("--device", default="0", help="GPU index or cpu; no silent device fallback")
     parser.add_argument("--name", default="yolov8n-pilot-v1")
+    parser.add_argument("--project", type=Path, default=Path("runs/detect"), help="Checkpoint directory; may point to mounted Drive")
     args = parser.parse_args()
     if not args.name or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for c in args.name):
         parser.error("Name must contain only letters, digits, hyphen or underscore")
-    run_dir = Path("runs/detect") / args.name
+    run_dir = args.project / args.name
     record_path = Path("output") / f"{args.name}.json"
     if run_dir.exists() or record_path.exists():
         parser.error("Run already exists; use a new name")
@@ -56,7 +57,7 @@ def main():
     try:
         model = YOLO(model_name)
         metrics = model.train(data=str(args.data.resolve()), device=args.device,
-                              project="runs/detect", name=args.name, exist_ok=False, **config)
+                              project=str(args.project), name=args.name, exist_ok=False, **config)
         saved = Path(model.trainer.save_dir)
         best = saved / "weights/best.pt"
         record.update(status="complete", elapsed_seconds=time.monotonic()-started,

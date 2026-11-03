@@ -11,7 +11,20 @@ Mikroskop videosu → tespit (YOLO) → takip (ByteTrack) → kinematik (CASA) �
 tekrarlanabilir bölme ve gerçek etiketlerden kutu/iz videosu üretimi çalışır.
 Henüz tespit modeli eğitilmedi; ByteTrack, kinematik ve klinik doğrulama uygulanmadı.
 
-## Kurulum (Python 3.10+)
+## Google Colab ile eğitim
+
+[Colab notebook'unu aç](https://colab.research.google.com/github/zulalneda/motitrack/blob/main/notebooks/MotiTrack_Colab.ipynb).
+Repo özel ise notebook dosyasını GitHub'dan indirip Colab'da **Dosya → Notebook
+yükle** ile açın. Notebook içindeki repo indirme adımı için salt okuma yetkili
+GitHub token kullanılabilir; token kaydedilmez.
+
+GPU çalışma zamanı seçip hücreleri sırayla çalıştırın ve Drive bağlantısını
+onaylayın. İlk çalıştırma veriyi hazırlar; sonraki oturumlar Drive önbelleğini
+kullanır. Beş epoch YOLOv8n deneyi, model ağırlıklarını ve sonuçlarını
+`MyDrive/MotiTrack` içine kaydeder. Notebook henüz Colab GPU üzerinde çalıştırılarak
+doğrulanmadı; hücrelerin Python sözdizimi yerelde kontrol edildi.
+
+## Yerel kurulum (Python 3.10+)
 
 ```powershell
 python -m venv .venv
