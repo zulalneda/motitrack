@@ -30,12 +30,10 @@ def track_video(weights: Path, video: Path, tracker: Path, imgsz: int = 640, con
 
 def write_mot(pred: dict[int, list[tuple]], path: Path) -> None:
     """MOT text: frame (1-based), id, x, y, w, h, score, class."""
-    with path.open("w", encoding="utf-8", newline="
-") as handle:
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
         for f, rows in sorted(pred.items()):
             for tid, x1, y1, x2, y2, score, cls in rows:
-                handle.write(f"{f + 1},{tid},{x1:.2f},{y1:.2f},{x2 - x1:.2f},{y2 - y1:.2f},{score:.4f},{cls}
-")
+                handle.write(f"{f + 1},{tid},{x1:.2f},{y1:.2f},{x2 - x1:.2f},{y2 - y1:.2f},{score:.4f},{cls}\n")
 
 
 def read_mot(path: Path) -> dict[int, list[tuple]]:

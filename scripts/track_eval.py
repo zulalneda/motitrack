@@ -7,24 +7,12 @@ import argparse
 import json
 from pathlib import Path
 
-from motitrack.data import index_labels, read_labels, save_json, video_path
+from motitrack.data import save_json, video_path
+from motitrack.tracking.groundtruth import ground_truth
 from motitrack.tracking.track import track_video
 from motitrack.tracking.trackeval_wrapper import evaluate
 
 KEYS = ("HOTA", "DetA", "AssA", "IDF1", "IDSW", "MOTA")
-
-
-def ground_truth(sequence: Path, width: int, height: int, excluded: set[int]):
-    labels = index_labels(sequence / "labels_ftid")
-    gt, frames = {}, []
-    for index in sorted(labels):
-        if index in excluded:
-            continue
-        frames.append(index)
-        gt[index] = [(b.track_id, (b.x - b.width / 2) * width, (b.y - b.height / 2) * height,
-                      (b.x + b.width / 2) * width, (b.y + b.height / 2) * height)
-                     for b in read_labels(labels[index], True)]
-    return gt, frames
 
 
 def main():
