@@ -1,0 +1,10 @@
+{
+  "fps": 50,
+  "um_per_pixel": 0.3,
+  "um_per_pixel_note": "Placeholder: Olympus CX31 400x + UEye UI-2210C, published papers give no um/px. Calibrate on VISEM calibration subset and report sensitivity.",
+  "min_track_frames": 25,
+  "min_tracks_for_drift": 5,
+  "vap_window": 5,
+  "who": {"fast_um_s": 25, "slow_um_s": 5, "min_str": 0.5, "immotile_vcl_um_s": 5},
+  "who_note": "Thresholds must be verified against the WHO manual 6th ed. (2021) before clinical claims."
+}
