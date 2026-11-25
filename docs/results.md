@@ -108,3 +108,15 @@ Bulgular:
 - Sınırlılıklar: `min_str` değeri (0,3) tarama aralığının alt ucunda; ayar 20 katılımcıda yapıldı;
   laboratuvar etiketleri de öznel; videoların yalnızca ilk 60 saniyesi kullanıldı; WHO hız eşikleri
   kılavuzun aslından hâlâ teyit edilmedi. Bu bir tanı aracı değil, ikinci görüş sunan karar desteğidir.
+- VISEM laboratuvar verisi yalnızca toplam ilerleyici (PR), ilerleyici olmayan ve hareketsiz yüzdelerini içerir;
+  WHO 6. baskıdaki hızlı/yavaş ilerleyici ayrımı yoktur. Dolayısıyla a ve b ayrı ayrı **doğrulanamadı**.
+  0,15 µm/px ölçeğinde demo videolarında VAP 25 µm/s'yi neredeyse hiç geçmiyor ve "hızlı" sınıf boş kalıyor;
+  hızlı/yavaş ayrımı ölçeğe doğrudan bağlı olduğundan yalnızca a+b toplamı yorumlanmalı.
+
+## 4. Arayüz
+
+`app/gradio_app.py` (`pip install -e ".[app,train]"`, ardından `python app/gradio_app.py`): video yükle →
+renkli iz/kutu çizilmiş video, WHO yüzdeleri, tek sayfalık PDF rapor ve sperm başına kinematik CSV.
+Test: RTX 4070 Laptop GPU'da 10 saniyelik VISEM klibi (960 px) yaklaşık 28 saniyede işlendi (gerçek zamandan yavaş;
+ONNX/INT8 hızlandırması yapılmadı). Arayüz, kısıtları (c ve hızlı/yavaş doğrulanmadı) ekranda ve PDF'te belirtir.
+

@@ -62,14 +62,16 @@ def analyze_tracks(pred: dict[int, list[tuple]], n_frames: int, cfg: dict) -> di
 
 
 def analyze_video(weights: Path, video: Path, cfg: dict, tracker: Path, imgsz: int = 640,
-                  conf: float = 0.1, device: str = "0") -> dict:
+                  conf: float = 0.1, device: str = "0", max_seconds: float | None = None) -> tuple[dict, dict]:
+    """Full pipeline on one video. Returns (analysis, raw tracker output {frame: [...]})."""
     import cv2
 
     from motitrack.tracking.track import track_video
 
     cap = cv2.VideoCapture(str(video))
-    n_frames, fps = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), cap.get(cv2.CAP_PROP_FPS)
+    n_frames, fps = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), cap.get(cv2.CAP_PROP_FPS) or cfg["fps"]
     cap.release()
-    cfg = {**cfg, "fps": fps or cfg["fps"]}
-    pred = track_video(weights, video, tracker, imgsz, conf, device)
-    return analyze_tracks(pred, n_frames, cfg)
+    max_frames = int(max_seconds * fps) if max_seconds else None
+    cfg = {**cfg, "fps": fps}
+    pred = track_video(weights, video, tracker, imgsz, conf, device, max_frames=max_frames)
+    return analyze_tracks(pred, min(n_frames, max_frames or n_frames), cfg), pred
