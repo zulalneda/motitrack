@@ -43,3 +43,68 @@ test grubunda cluster çok (3435 kutu), pinhead az (365 kutu) ve bu iki zor sın
 sınıf ortalaması. Her gruptaki katılımcı sayısı küçük (3), bu yüzden tek bir bölmeden genelleme yapılmamalı.
 Ana sınıf (sperm) test'te de güçlüdür (AP@0.5 = 0,684). Test'e göre göreli iyileşme baseline'a karşı ≈ %14
 (hedef ≥ %30 sağlanmadı).
+
+## 2. Takip (VISEM-Tracking, gerçek ID'lere karşı)
+
+Detektör: yolov8s-e40-960. Metrikler TrackEval (HOTA, IDF1, CLEAR/IDSW), sınıftan bağımsız, IoU eşiği 0,5.
+Sayılar sekans ortalamasıdır; ID değişimi toplamdır.
+
+Parametre taraması **val** (3 sekans) üzerinde, tespitler bir kez önbelleğe alınıp çevrimdışı birleştirildi
+(`scripts/sweep_tracker.py`, 34 ayar):
+
+| Ayar | HOTA | IDF1 | ID değişimi |
+|---|---|---|---|
+| ByteTrack, varsayılan (0,25 / 30 / 0,8) | 0,532 | - | 141 |
+| **ByteTrack, ayarlı (0,4 / 120 / 0,9)** | **0,541** | **0,704** | **64** |
+| BoT-SORT, en iyi (0,4 / 120 / 0,9, GMC yok) | 0,542 | 0,707 | 64 |
+
+(Sütunlar: `track_high_thresh / track_buffer / match_thresh`.) BoT-SORT'un farkı 0,001 HOTA olduğundan
+planın ana yöntemi ve daha basit olan **ByteTrack** seçildi. Etkili olan ayarlar yüksek `match_thresh` ve
+`track_high_thresh`; `track_buffer` etkisizdi. Ayar `configs/tracking/bytetrack-tuned.yaml`.
+
+Seçilen ayarla **test** (3 sekans, tek seferlik):
+
+| HOTA | DetA | AssA | IDF1 | MOTA | ID değişimi |
+|---|---|---|---|---|---|
+| 0,550 | 0,458 | 0,672 | 0,744 | 0,478 | 47 |
+
+Sekans bazında HOTA 0,497 (sekans 11) ile 0,577 (23) arasında; en çok ID değişimi sekans 11'de (38).
+Yayımlanmış bir karşılaştırma değeri yok (plan, Bölüm 7).
+
+## 3. Klinik doğrulama (VISEM, görülmemiş katılımcılar)
+
+Yöntem: VISEM'deki 85 katılımcıdan, detektörün hiç görmediği 65'i takip edildi (videoların ilk 60 sn'si, 960 px,
+ayarlı ByteTrack). Katılımcılar tohumlu (42) olarak **20 kalibrasyon / 45 değerlendirme** kümesine ayrıldı.
+Seçilen her ayar yalnızca kalibrasyon kümesinde bulundu; değerlendirme kümesi tek seferde puanlandı.
+Laboratuvar değerleri: `Progressive`, `Non progressive`, `Immotile` (%). Sistem: ilerleyici = a+b,
+ilerleyici olmayan = c, hareketsiz = d (kümeler hariç, ≥ 25 kare uzunluğundaki izler, akış düzeltmeli).
+
+Piksel boyutu yayımlanmamış (Olympus CX31 400×, UEye UI-2210C). Bu yüzden µm/piksel kalibrasyon kümesinde seçildi.
+İki varyant raporlandı. WHO hız eşikleri (25 / 5 µm/s) ikisinde de sabit.
+
+| Varyant | µm/px | min_str | immotile_vcl | Hedef | MAE | Ortalama-tahmin MAE | Pearson r | Sapma (sistem−lab) | %95 uyum sınırları | Sistematik sapma |
+|---|---|---|---|---|---|---|---|---|---|---|
+| varsayılan | 0,20 | 0,5 | 5 | ilerleyici | 13,22 | 15,42 | 0,77 | −10,4 | [−33,3, 12,4] | var |
+| varsayılan | 0,20 | 0,5 | 5 | ilerleyici olmayan | 18,59 | 7,06 | 0,18 | +14,1 | [−20,2, 48,4] | var |
+| varsayılan | 0,20 | 0,5 | 5 | hareketsiz | 10,35 | 11,50 | 0,83 | −3,7 | [−30,6, 23,3] | yok |
+| **ayarlı** | **0,15** | **0,3** | **5** | **ilerleyici** | **7,99** | 15,42 | **0,85** | **+1,5** | [−18,3, 21,4] | **yok** |
+| ayarlı | 0,15 | 0,3 | 5 | ilerleyici olmayan | 10,88 | 7,06 | 0,13 | −4,6 | [−30,2, 21,1] | var |
+| ayarlı | 0,15 | 0,3 | 5 | hareketsiz | 10,35 | 11,50 | 0,81 | +3,0 | [−26,7, 32,8] | yok |
+
+Grafikler: [ayarlı](assets/clinical-validation-tuned.png), [varsayılan](assets/clinical-validation-default.png).
+
+Bulgular:
+- İlerleyici motilite için ayarlı varyant MAE 7,99 verdi. Literatürdeki en iyi video tabanlı değer 8,74,
+  ortalama tahmin 12,93 (Hicks vd., 2019). **Bu değerler doğrudan kıyaslanamaz**: onlar kendi protokolleriyle
+  (3 katlı çapraz doğrulama, tüm katılımcılar) hesapladı; burada 45 katılımcılık tek bir bölme var. Aynı küme
+  için ortalama tahmin MAE'si 15,42 ve sistem bunun belirgin altında.
+- Korelasyon güçlü (ilerleyici r = 0,85, hareketsiz r = 0,81; p < 0,001). Ayarlı varyantta ilerleyici için
+  sistematik sapma yok (sapma +1,5, %95 GA [−1,5, 4,6]).
+- **İlerleyici olmayan (c) sınıfı çalışmıyor**: r = 0,13 (anlamlı değil) ve MAE ortalama tahminden kötü.
+  Tespit gürültüsü ile gerçek kuyruk hareketi birbirinden ayrılamıyor. Mevcut sınıflandırıcı bu sınıf için
+  güvenilir değil; sonuçlar yorumlanırken c ayrı tutulmalı.
+- Piksel boyutu duyarlılığı yüksek: varsayılan kurallarda ilerleyici MAE'si 0,10 µm/px'te 18,6, 0,3'te 12,4,
+  0,6'da 11,8. 0,15 µm/px, 40× objektif ve 6 µm kamera pikseliyle uyumlu ama bu optik düzen doğrulanmadı.
+- Sınırlılıklar: `min_str` değeri (0,3) tarama aralığının alt ucunda; ayar 20 katılımcıda yapıldı;
+  laboratuvar etiketleri de öznel; videoların yalnızca ilk 60 saniyesi kullanıldı; WHO hız eşikleri
+  kılavuzun aslından hâlâ teyit edilmedi. Bu bir tanı aracı değil, ikinci görüş sunan karar desteğidir.

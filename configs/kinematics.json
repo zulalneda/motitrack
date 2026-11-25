@@ -1,10 +1,15 @@
 {
   "fps": 50,
-  "um_per_pixel": 0.3,
-  "um_per_pixel_note": "Placeholder: Olympus CX31 400x + UEye UI-2210C, published papers give no um/px. Calibrate on VISEM calibration subset and report sensitivity.",
+  "um_per_pixel": 0.15,
+  "um_per_pixel_note": "Chosen on a 20-participant VISEM calibration subset (see docs/results.md). Published papers give no um/px; 0.15 is consistent with a 6 um camera pixel at 40x but that optical setup is unconfirmed.",
   "min_track_frames": 25,
   "min_tracks_for_drift": 5,
   "vap_window": 5,
-  "who": {"fast_um_s": 25, "slow_um_s": 5, "min_str": 0.5, "immotile_vcl_um_s": 5},
-  "who_note": "Thresholds must be verified against the WHO manual 6th ed. (2021) before clinical claims."
+  "who": {
+    "fast_um_s": 25,
+    "slow_um_s": 5,
+    "min_str": 0.3,
+    "immotile_vcl_um_s": 5
+  },
+  "who_note": "Speed thresholds (25 / 5 um/s) follow the WHO manual 6th ed. and must still be verified against the manual. min_str and immotile_vcl_um_s are project parameters tuned on the calibration subset."
 }

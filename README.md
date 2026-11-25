@@ -7,9 +7,11 @@ Mikroskop videosu → tespit (YOLO) → takip (ByteTrack) → kinematik (CASA) �
 
 ## Mevcut durum
 
-İlk veri hazırlama aşaması: VISEM-Tracking etiket denetimi, katılımcı bazlı
-tekrarlanabilir bölme ve gerçek etiketlerden kutu/iz videosu üretimi çalışır.
-Henüz tespit modeli eğitilmedi; ByteTrack, kinematik ve klinik doğrulama uygulanmadı.
+Tespit (YOLOv8s, 960 px), takip (ByteTrack), akış düzeltmeli kinematik ve WHO sınıfı, ayrıca VISEM'de
+görülmemiş katılımcılarla klinik doğrulama çalışıyor. Sayılar ve sınırlılıklar: [docs/results.md](docs/results.md).
+Özet: tespit test mAP@0.5 = 0,254 (ana sınıf sperm AP@0.5 = 0,684), takip test HOTA = 0,550 / IDF1 = 0,744,
+ilerleyici motilite MAE = 7,99 (r = 0,85, 45 görülmemiş katılımcı). İlerleyici olmayan sınıfı (c) güvenilir değil.
+Gradio arayüzü ve otomatik rapor henüz yok.
 
 ## Google Colab ile eğitim
 

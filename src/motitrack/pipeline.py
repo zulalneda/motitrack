@@ -28,10 +28,15 @@ def group_tracks(pred: dict[int, list[tuple]]) -> tuple[dict, dict]:
     return tracks, majority
 
 
-def analyze_tracks(pred: dict[int, list[tuple]], n_frames: int, cfg: dict) -> dict:
+def prepare_tracks(pred: dict[int, list[tuple]], n_frames: int, cfg: dict) -> tuple[dict, dict]:
+    """Drift-corrected tracks and majority classes; independent of um/pixel and WHO thresholds."""
     tracks, majority = group_tracks(pred)
+    n_frames = max([n_frames, *(int(a[-1, 0]) + 1 for a in tracks.values())])
     drift = estimate_drift(tracks, n_frames, cfg.get("min_tracks_for_drift", 5))
-    fixed = remove_drift(tracks, drift)
+    return remove_drift(tracks, drift), majority
+
+
+def analyze_prepared(fixed: dict, majority: dict, cfg: dict) -> dict:
     per_track, labels = {}, []
     for tid, arr in fixed.items():
         if majority[tid] == CLUSTER or len(arr) < cfg["min_track_frames"]:
@@ -41,7 +46,7 @@ def analyze_tracks(pred: dict[int, list[tuple]], n_frames: int, cfg: dict) -> di
         per_track[tid] = k
         labels.append(k["who"])
     pct = percentages(labels)
-    summary = {"tracks_total": len(tracks), "tracks_analyzed": len(labels),
+    summary = {"tracks_total": len(fixed), "tracks_analyzed": len(labels),
                "cluster_tracks": sum(c == CLUSTER for c in majority.values()),
                "who_percent": pct, "progressive_percent": pct["a"] + pct["b"],
                "motile_percent": pct["a"] + pct["b"] + pct["c"], "immotile_percent": pct["d"]}
@@ -49,6 +54,11 @@ def analyze_tracks(pred: dict[int, list[tuple]], n_frames: int, cfg: dict) -> di
         values = [k[name] for k in per_track.values()]
         summary[f"mean_{name}"] = float(np.mean(values)) if values else None
     return {"summary": summary, "tracks": per_track}
+
+
+def analyze_tracks(pred: dict[int, list[tuple]], n_frames: int, cfg: dict) -> dict:
+    fixed, majority = prepare_tracks(pred, n_frames, cfg)
+    return analyze_prepared(fixed, majority, cfg)
 
 
 def analyze_video(weights: Path, video: Path, cfg: dict, tracker: Path, imgsz: int = 640,
