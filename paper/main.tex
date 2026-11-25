@@ -1,0 +1,188 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{cite}
+
+\begin{document}
+
+\title{MotiTrack: Deep Learning-Based Sperm Detection, Tracking and Motility Analysis Validated Against Laboratory Semen Analysis}
+
+% TODO: replace with the real author names, affiliation and e-mail addresses.
+\author{\IEEEauthorblockN{Author A, Author B, Author C, Author D}
+\IEEEauthorblockA{Department of ..., University ...\\
+Introduction to Artificial Intelligence course project\\
+Email: ...}}
+
+\maketitle
+
+\begin{abstract}
+Sperm motility is a key parameter of semen analysis, yet it is still assessed largely by eye, which makes it subjective and tiring. We present MotiTrack, an end-to-end pipeline that detects sperm in microscope video with a YOLOv8 detector, links detections into persistent tracks with ByteTrack, removes slide drift, computes CASA kinematic parameters (VCL, VSL, VAP, LIN, STR, WOB, ALH) and assigns each track to a WHO-style motility class. Detection and tracking are trained and scored on VISEM-Tracking with a participant-level split. The full system is then validated against laboratory values on 45 VISEM participants whose videos the detector never saw. On the held-out test participants the detector reaches mAP@0.5 of 0.254 (0.684 for the main sperm class) and the tracker reaches HOTA 0.550 and IDF1 0.744. For progressive motility the system obtains a mean absolute error of 7.99 percentage points against the laboratory (Pearson $r=0.85$) with no systematic bias, compared with 15.42 for predicting the mean. The non-progressive class, however, is not reliable, the rapid/slow split could not be validated, and results depend on the pixel-to-micrometre scale, which we calibrate on a separate subset. We discuss these limitations; code, splits and configurations are in the project repository.
+\end{abstract}
+
+\begin{IEEEkeywords}
+sperm motility, object detection, multi-object tracking, CASA, VISEM, YOLO, ByteTrack
+\end{IEEEkeywords}
+
+\section{Introduction}
+According to the World Health Organization, roughly one in six adults experiences infertility during their lifetime, and a male factor contributes to a substantial share of cases~\cite{who2023}. Semen analysis is the first-line test, and sperm motility is among its most informative parameters. In many laboratories motility is still estimated by a technician who classifies hundreds of spermatozoa under the microscope. This is subjective, and the finer rapid/slow progressive distinction of the sixth WHO edition~\cite{who2021} has been criticised for increasing inter-observer variability~\cite{boitrelle2021}. Computer-assisted sperm analysis (CASA) devices automate the task but are expensive and not available everywhere.
+
+We ask how far a pipeline built from standard open components can go when it is judged not by detection scores alone but by agreement with laboratory measurements. Our contributions are:
+\begin{itemize}
+\item An end-to-end pipeline from microscope video to WHO-style motility percentages, including drift correction and CASA kinematics (Fig.~\ref{fig:pipeline}).
+\item A leakage-free evaluation protocol: a participant-level split for detection and tracking, and a clinical validation on participants never used for detector training.
+\item An honest account of where the system works (progressive and immotile percentages) and where it does not (non-progressive class, rapid/slow split, scale dependence).
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pipeline.png}
+\caption{MotiTrack pipeline. Detection and tracking are learned; drift removal, kinematics and classification are signal processing and rules.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{Related Work}
+\textbf{Datasets.} VISEM~\cite{haugen2019} provides videos of 85 participants together with laboratory semen analysis and participant data. VISEM-Tracking~\cite{thambawita2023} adds bounding boxes and track identities for 20 of these videos (29\,196 labelled frames, 656\,334 boxes), with three classes: sperm, cluster and small or pinhead sperm. The authors report a best YOLOv5-based mAP@0.5 of 0.223 as a baseline.
+
+\textbf{Motility prediction.} Hicks et al.~\cite{hicks2019} predicted motility percentages from VISEM videos and participant data with machine learning and reported mean absolute errors under three-fold cross-validation. Their models regress percentages directly from video and participant data, whereas we measure individual trajectories and derive the percentages from kinematics.
+
+\textbf{Tracking.} ByteTrack~\cite{zhang2022} associates every detection box, including low-score ones, with existing tracks, which suits crowded scenes with unreliable detections. BoT-SORT~\cite{aharon2022} adds camera-motion compensation and optional appearance cues. We evaluate with HOTA~\cite{luiten2021}, IDF1~\cite{ristani2016} and CLEAR-MOT~\cite{bernardin2008} using TrackEval.
+
+\section{Data and Evaluation Protocol}
+\subsection{VISEM-Tracking: detection and tracking}
+We use the 20 annotated 30-second videos of VISEM-Tracking (CC BY 4.0). Consecutive frames at 50 FPS are nearly identical, so frames must never be split at random. We therefore split by participant into 14 training, 3 validation and 3 test participants (seed 42) and freeze the assignment in the repository. Training uses every 10th frame (2\,058 images); validation and test use every frame (4\,380 and 4\,236 images). One video (sequence 23) has 174 frames without labels; these are excluded from training and scoring rather than treated as empty. All model choices were made on the validation group; the test group was scored once, for the selected configuration.
+
+\subsection{VISEM: clinical validation}
+VISEM contains 85 participants, each with a video of 2--7 minutes and a laboratory analysis that includes the percentages of progressive, non-progressive and immotile sperm. The 20 participants used for detector development are excluded. For the remaining 65 we process the first 60 seconds of each video. They are split at random (seed 42) into a \emph{calibration} set of 20 participants, used only to choose system settings, and an \emph{evaluation} set of 45 participants that is scored once.
+
+\section{Method}
+\subsection{Detection}
+We fine-tune COCO-pretrained Ultralytics YOLOv8~\cite{ultralytics} models on three classes. Sperm are small (about $22\times 21$ pixels in a $640\times 480$ frame), so we compare input sizes of 640 and 960 pixels and model sizes n and s. Training uses AdamW (learning rate $10^{-3}$) with mixed precision and microscopy-appropriate augmentation: rotation up to $180^\circ$, flips, small translation and scale changes and brightness jitter, but no hue or saturation changes and no mosaic or mixup. During training, validation uses every fourth validation frame for speed; reported scores use the full validation or test group at confidence 0.001.
+
+\subsection{Tracking}
+Detections are linked with ByteTrack~\cite{zhang2022} as implemented in Ultralytics. We sweep the high-score threshold, track buffer and matching threshold (18 ByteTrack settings) and compare 16 BoT-SORT settings, caching detections once so that each setting is applied offline. Scores are computed against the ground-truth identities, class-agnostic, with an IoU threshold of 0.5.
+
+\subsection{Drift correction}
+Fluid flow on the slide moves all cells in one direction, so even dead sperm appear to travel. For each frame we take the median displacement of all tracks present in that frame and the previous one (at least five tracks) and subtract its cumulative sum from every track. Each remaining trajectory is therefore relative to the medium.
+
+\subsection{Kinematics and WHO-style classification}
+Track centres are converted to micrometres with a scale $s$ ($\mu$m per pixel); gaps in a track are filled by linear interpolation, and tracks shorter than 25 frames and cluster tracks are discarded. With path length measured over the actual path, the following CASA parameters are computed: VCL (curvilinear velocity), VSL (straight-line velocity), VAP (velocity along a 5-frame moving-average path), and the ratios LIN $=$ VSL/VCL, STR $=$ VSL/VAP, WOB $=$ VAP/VCL, and ALH, twice the mean distance of the actual path from the average path.
+
+Each track is assigned a class by rules: \emph{a} (rapid progressive) if VAP $\ge 25~\mu$m/s and STR $\ge \tau_s$; \emph{b} (slow progressive) if VAP $\ge 5~\mu$m/s and STR $\ge \tau_s$; \emph{d} (immotile) if VCL $< \tau_v$; otherwise \emph{c} (non-progressive). We use the 25 and 5~$\mu$m/s speed boundaries associated with the sixth WHO edition; we did not verify them against the manual's primary text. The laboratory reports progressive motility as a single percentage, so we compare it with $a+b$.
+
+\subsection{Calibration}
+Published descriptions of VISEM give the magnification (400$\times$) and camera but no micrometres-per-pixel value, and speeds depend directly on $s$. We therefore treat $s$ as a parameter to be calibrated. Two variants are evaluated, both fitted on the calibration set only. In the \emph{default} variant only $s$ is chosen, to minimise the MAE of progressive motility, with $\tau_s=0.5$ and $\tau_v=5~\mu$m/s. In the \emph{tuned} variant $s\in\{0.10,\dots,1.00\}$ (10 values), $\tau_s\in\{0.3,0.4,0.5,0.6\}$ and $\tau_v\in\{5,10,15,20,30\}~\mu$m/s are chosen jointly to minimise the mean MAE over the three laboratory targets. The WHO speed boundaries are never changed.
+
+\section{Results}
+\subsection{Detection}
+Table~\ref{tab:det} compares configurations on the full validation group. Raising the input size from 640 to 960 pixels improved YOLOv8n from 0.344 to 0.448 mAP@0.5, and moving from the n to the s model improved 640-pixel detection from 0.344 to 0.414. Combining both gave 0.492. Training longer at 640 pixels (5 to 20 epochs) gave no gain (0.343 vs.\ 0.344), and YOLO11n matched YOLOv8n. The selected model (YOLOv8s, 960 pixels; 40 epochs allowed, stopped early at 25) scored mAP@0.5 $=0.254$ on the test group (precision 0.269, recall 0.415, mAP@0.5:0.95 $=0.071$). Per class, AP@0.5 was 0.684 for sperm, 0.017 for clusters and 0.062 for small/pinhead sperm. This is above the published baseline of 0.223~\cite{thambawita2023} by about 14\% in relative terms, which does not reach the 30\% we had set as a goal; the splits and protocols also differ, so the comparison is indicative only. The gap between validation (0.492) and test (0.254) is probably due to class composition (the test group has 3\,435 cluster boxes but only 365 small/pinhead boxes, and both classes are hard), but we did not verify this. With only three participants per group, a single split should not be over-interpreted.
+
+\begin{table}[t]
+\caption{Detection on the full validation group (VISEM-Tracking).}
+\label{tab:det}
+\centering
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Size & Ep. & P & R & mAP@.5 \\
+\midrule
+YOLOv8n (pilot) & 640 & 5 & 0.375 & 0.366 & 0.343 \\
+YOLOv8n & 640 & 20 & 0.480 & 0.366 & 0.344 \\
+YOLO11n$^\dagger$ & 640 & 11 & -- & -- & 0.339 \\
+YOLOv8s & 640 & 20 & 0.562 & 0.452 & 0.414 \\
+YOLOv8n & 960 & 20 & 0.545 & 0.560 & 0.448 \\
+\textbf{YOLOv8s} & \textbf{960} & \textbf{25} & \textbf{0.676} & \textbf{0.511} & \textbf{0.492} \\
+\bottomrule
+\multicolumn{6}{@{}l@{}}{\footnotesize $^\dagger$Early-stopped; scored on every fourth validation frame.}
+\end{tabular}
+\end{table}
+
+\subsection{Tracking}
+Table~\ref{tab:trk} shows the parameter study on the validation group with the selected detector. Raising the matching and high-score thresholds reduced identity switches from 141 to 64 and improved HOTA from 0.532 to 0.541; the track buffer had little effect. BoT-SORT with its best setting was equal within 0.001 HOTA, so we kept the simpler ByteTrack. On the test group the tuned tracker obtained HOTA 0.550, IDF1 0.744, MOTA 0.478 and 47 identity switches (HOTA ranged from 0.497 to 0.577 across the three sequences, with 38 of the 47 switches in one of them). No published tracking baseline exists for this dataset.
+
+\begin{table}[t]
+\caption{Tracking on validation (mean over 3 sequences; IDSW is a total) and on test.}
+\label{tab:trk}
+\centering
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Group & Tracker & HOTA & DetA & AssA & IDF1 & IDSW \\
+\midrule
+val & ByteTrack, default & 0.532 & 0.501 & 0.581 & 0.683 & 141 \\
+val & ByteTrack, tuned & 0.541 & 0.504 & 0.597 & 0.704 & 64 \\
+val & BoT-SORT, best & 0.542 & 0.505 & 0.598 & 0.707 & 64 \\
+\midrule
+test & ByteTrack, tuned & 0.550 & 0.458 & 0.672 & 0.744 & 47 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Clinical validation}
+Table~\ref{tab:clin} and Fig.~\ref{fig:ba} report agreement with the laboratory on the 45 held-out participants. The \emph{default} variant (scale 0.20~$\mu$m/px) underestimated progressive motility by 10.4 points on average (MAE 13.22). The \emph{tuned} variant (scale 0.15~$\mu$m/px, $\tau_s=0.3$, $\tau_v=5~\mu$m/s) reduced the progressive MAE to 7.99 with a bias of $+1.5$ points (95\% CI $[-1.5, 4.6]$, i.e.\ no detectable systematic bias) and $r=0.85$ ($p<0.001$); the 95\% limits of agreement were $[-18.3, 21.4]$. Immotile sperm were tracked with $r=0.81$ and an MAE of 10.35, only modestly below the mean predictor (11.50). Agreement for the non-progressive class was poor in both variants: $r$ was 0.18 and 0.13 (not significant) and the MAE was above that of the mean predictor, which suggests that detection jitter and genuine in-place tail movement cannot be separated from trajectories alone.
+
+The mean-prediction MAE in Table~\ref{tab:clin} uses the evaluation set's own mean, which favours the baseline. Hicks et al.~\cite{hicks2019} report a best video-based MAE of 8.74 against 12.93 for mean prediction, but under three-fold cross-validation and with their own target definitions, so our figure of 7.99 is not directly comparable.
+
+\begin{table*}[t]
+\caption{Agreement with laboratory values on 45 held-out VISEM participants (percentage points). Bias is system minus laboratory; LoA are 95\% limits of agreement.}
+\label{tab:clin}
+\centering
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Variant & Target & MAE & Mean-pred.\ MAE & Pearson $r$ & Bias & LoA \\
+\midrule
+default & progressive & 13.22 & 15.42 & 0.77 & $-10.4$ & $[-33.3, 12.4]$ \\
+default & non-progressive & 18.59 & 7.06 & 0.18 & $+14.1$ & $[-20.2, 48.4]$ \\
+default & immotile & 10.35 & 11.50 & 0.83 & $-3.7$ & $[-30.6, 23.3]$ \\
+tuned & progressive & \textbf{7.99} & 15.42 & \textbf{0.85} & $+1.5$ & $[-18.3, 21.4]$ \\
+tuned & non-progressive & 10.88 & 7.06 & 0.13 & $-4.6$ & $[-30.2, 21.1]$ \\
+tuned & immotile & 10.35 & 11.50 & 0.81 & $+3.0$ & $[-26.7, 32.8]$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/clinical-validation-tuned.png}
+\caption{Agreement (top) and Bland--Altman plots (bottom) for the tuned variant on the 45 held-out participants. Red lines show the bias and 95\% limits of agreement.}
+\label{fig:ba}
+\end{figure*}
+
+\subsection{Scale sensitivity}
+With the default rules, the progressive MAE on the evaluation set was 18.6 at 0.10~$\mu$m/px, 14.4 at 0.15, 13.2 at 0.20, 12.4 at 0.30 and 11.8 at 0.60. Speeds scale linearly with $s$ and the class boundaries are fixed in $\mu$m/s, so absolute class percentages are only as trustworthy as the scale. The calibration set also favoured different values under the two rule sets (0.20 vs.\ 0.15), showing that scale and the stationarity rules trade off against each other.
+
+\section{Discussion and Limitations}
+The tuned system tracks the laboratory's progressive and immotile percentages well in rank order and, for progressive motility, in absolute terms. We emphasise what is \emph{not} established.
+\begin{itemize}
+\item \textbf{Non-progressive class.} Not reliable; it should not be reported clinically.
+\item \textbf{Rapid versus slow.} VISEM only provides total progressive motility, so classes $a$ and $b$ were never validated separately; at the calibrated scale few tracks exceed 25~$\mu$m/s and class $a$ is almost empty.
+\item \textbf{Calibration.} The scale was fitted to laboratory data on 20 participants rather than measured optically. A calibrated-by-outcome scale can absorb other systematic errors. The value 0.15 is plausible for a 40$\times$ objective but we did not confirm the optical setup. The tuned stationarity threshold $\tau_s=0.3$ lies at the edge of the search range.
+\item \textbf{Scope.} Only the first 60 seconds per video, one random calibration/evaluation split, and one detector run were used; no confidence intervals over repeated splits were computed.
+\item \textbf{Reference labels.} The laboratory values are themselves subjective, which limits attainable agreement and motivates the work.
+\item \textbf{Detection.} Test mAP@0.5 of 0.254 is dominated by two minority classes; clusters and pinhead sperm remain difficult.
+\item \textbf{Speed.} On a laptop GPU a 10-second clip took about 28 seconds including rendering, so the system is slower than real time; no model compression was attempted.
+\end{itemize}
+The system is a decision-support tool and does not make a diagnosis.
+
+\section{Conclusion}
+We built and evaluated an end-to-end sperm motility pipeline with a participant-level protocol and a validation on 45 held-out participants. A YOLOv8s detector at 960 pixels with tuned ByteTrack gave HOTA 0.550 and IDF1 0.744 on test sequences, and the resulting progressive-motility estimates agreed with the laboratory with an MAE of 7.99 points and no systematic bias. Future work should validate the rapid/slow split against a reference with that distinction, replace rule-based classification by a learned classifier on kinematic features, measure the optical scale, and evaluate with repeated splits.
+
+\section*{Data and Code Availability}
+VISEM-Tracking is available under CC BY 4.0 and VISEM for research and education only; raw videos are not redistributed. Code, participant splits, configurations and result files are in the project repository [TODO: add URL].
+
+\begin{thebibliography}{99}
+\bibitem{who2023} World Health Organization, \emph{Infertility prevalence estimates, 1990--2021}. Geneva: WHO, 2023.
+\bibitem{who2021} World Health Organization, \emph{WHO Laboratory Manual for the Examination and Processing of Human Semen}, 6th ed. Geneva: WHO, 2021.
+\bibitem{boitrelle2021} F.~Boitrelle \emph{et al.}, ``The sixth edition of the WHO manual for human semen analysis: A critical review and SWOT analysis,'' \emph{Life}, vol.~11, no.~12, p.~1368, 2021.
+\bibitem{haugen2019} T.~B. Haugen \emph{et al.}, ``VISEM: A multimodal video dataset of human spermatozoa,'' in \emph{Proc. ACM Multimedia Systems Conf. (MMSys)}, 2019, pp.~261--266.
+\bibitem{thambawita2023} V.~Thambawita \emph{et al.}, ``VISEM-Tracking, a human spermatozoa tracking dataset,'' \emph{Scientific Data}, vol.~10, art.~260, 2023.
+\bibitem{hicks2019} S.~A. Hicks \emph{et al.}, ``Machine learning-based analysis of sperm videos and participant data for male fertility prediction,'' \emph{Scientific Reports}, vol.~9, art.~16770, 2019.
+\bibitem{zhang2022} Y.~Zhang \emph{et al.}, ``ByteTrack: Multi-object tracking by associating every detection box,'' in \emph{Proc. ECCV}, 2022.
+\bibitem{aharon2022} N.~Aharon, R.~Orfaig, and B.-Z. Bobrovsky, ``BoT-SORT: Robust associations multi-pedestrian tracking,'' arXiv:2206.14651, 2022.
+\bibitem{luiten2021} J.~Luiten \emph{et al.}, ``HOTA: A higher order metric for evaluating multi-object tracking,'' \emph{Int. J. Comput. Vis.}, vol.~129, pp.~548--578, 2021.
+\bibitem{ristani2016} E.~Ristani, F.~Solera, R.~Zou, R.~Cucchiara, and C.~Tomasi, ``Performance measures and a data set for multi-target, multi-camera tracking,'' in \emph{ECCV Workshops}, 2016.
+\bibitem{bernardin2008} K.~Bernardin and R.~Stiefelhagen, ``Evaluating multiple object tracking performance: The CLEAR MOT metrics,'' \emph{EURASIP J. Image Video Process.}, 2008.
+\bibitem{ultralytics} G.~Jocher, A.~Chaurasia, and J.~Qiu, ``Ultralytics YOLO,'' software, 2023. [Online]. Available: \url{https://github.com/ultralytics/ultralytics}
+\end{thebibliography}
+
+\end{document}

@@ -19,7 +19,7 @@ Model seçimi için eğitim sırasında val, her 4. kareyle (1096 görüntü) h�
 | yolo11n-e20-640 | YOLO11n | 640 | 20 (11'de durdu) | - | - | 0,339* | 0,142* |
 | yolov8s-e20-640 | YOLOv8s | 640 | 20 | 0,562 | 0,452 | 0,414 | 0,176 |
 | yolov8n-e20-960 | YOLOv8n | 960 | 20 | 0,545 | 0,560 | 0,448 | 0,155 |
-| **yolov8s-e40-960** | **YOLOv8s** | **960** | **40** | **0,676** | **0,511** | **0,492** | **0,174** |
+| **yolov8s-e40-960** | **YOLOv8s** | **960** | **40 (25'te erken durdu)** | **0,676** | **0,511** | **0,492** | **0,174** |
 
 \* val alt kümesi (her 4. kare) skoru; tam val'de değerlendirilmedi. Pilot ve yolov8n-e20-640 tam val.
 
@@ -54,7 +54,7 @@ Parametre taraması **val** (3 sekans) üzerinde, tespitler bir kez önbelleğe 
 
 | Ayar | HOTA | IDF1 | ID değişimi |
 |---|---|---|---|
-| ByteTrack, varsayılan (0,25 / 30 / 0,8) | 0,532 | - | 141 |
+| ByteTrack, varsayılan (0,25 / 30 / 0,8) | 0,532 | 0,683 | 141 |
 | **ByteTrack, ayarlı (0,4 / 120 / 0,9)** | **0,541** | **0,704** | **64** |
 | BoT-SORT, en iyi (0,4 / 120 / 0,9, GMC yok) | 0,542 | 0,707 | 64 |
 
