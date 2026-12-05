@@ -87,7 +87,7 @@ Piksel boyutu yayımlanmamış (Olympus CX31 400×, UEye UI-2210C). Bu yüzden �
 | varsayılan | 0,20 | 0,5 | 5 | ilerleyici | 13,22 | 15,42 | 0,77 | −10,4 | [−33,3, 12,4] | var |
 | varsayılan | 0,20 | 0,5 | 5 | ilerleyici olmayan | 18,59 | 7,06 | 0,18 | +14,1 | [−20,2, 48,4] | var |
 | varsayılan | 0,20 | 0,5 | 5 | hareketsiz | 10,35 | 11,50 | 0,83 | −3,7 | [−30,6, 23,3] | yok |
-| **ayarlı** | **0,15** | **0,3** | **5** | **ilerleyici** | **7,99** | 15,42 | **0,85** | **+1,5** | [−18,3, 21,4] | **yok** |
+| **ayarlı** | **0,15** | **0,3** | **5** | **ilerleyici** | **7,99** | 15,42 | **0,84** | **+1,5** | [−18,3, 21,4] | **yok** |
 | ayarlı | 0,15 | 0,3 | 5 | ilerleyici olmayan | 10,88 | 7,06 | 0,13 | −4,6 | [−30,2, 21,1] | var |
 | ayarlı | 0,15 | 0,3 | 5 | hareketsiz | 10,35 | 11,50 | 0,81 | +3,0 | [−26,7, 32,8] | yok |
 
@@ -98,7 +98,7 @@ Bulgular:
   ortalama tahmin 12,93 (Hicks vd., 2019). **Bu değerler doğrudan kıyaslanamaz**: onlar kendi protokolleriyle
   (3 katlı çapraz doğrulama, tüm katılımcılar) hesapladı; burada 45 katılımcılık tek bir bölme var. Aynı küme
   için ortalama tahmin MAE'si 15,42 ve sistem bunun belirgin altında.
-- Korelasyon güçlü (ilerleyici r = 0,85, hareketsiz r = 0,81; p < 0,001). Ayarlı varyantta ilerleyici için
+- Korelasyon güçlü (ilerleyici r = 0,84, hareketsiz r = 0,81; p < 0,001). Ayarlı varyantta ilerleyici için
   sistematik sapma yok (sapma +1,5, %95 GA [−1,5, 4,6]).
 - **İlerleyici olmayan (c) sınıfı çalışmıyor**: r = 0,13 (anlamlı değil) ve MAE ortalama tahminden kötü.
   Tespit gürültüsü ile gerçek kuyruk hareketi birbirinden ayrılamıyor. Mevcut sınıflandırıcı bu sınıf için
